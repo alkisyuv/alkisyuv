@@ -11,10 +11,27 @@ permissions:
 jobs:
   update-pins:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: profile-icons/github-profile-repo-pins@v1
-        with:
-          gh_api_token: ${{ secrets.GITHUB_TOKEN }}
-          gh_username: alkisyuv
-          repo_names_exclusive: fleetorders/etymd,fleetorders/peirad,fleetorders/hyphos,fleetorders/herkos,fleetorders/diopsis,fleetorders/extensions
+      - name: Draw the cards
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/draw-pins.mjs "$RUNNER_TEMP/pins"
+      - name: Publish them on the generated branch
+        run: |
+          set -eu
+          git fetch --depth=1 origin generated
+          git worktree add -B generated "$RUNNER_TEMP/generated" origin/generated
+          cd "$RUNNER_TEMP/generated"
+          mkdir -p repo_pin_imgs
+          cp "$RUNNER_TEMP"/pins/*.svg repo_pin_imgs/
+          # GitHub switches a scheduled job off after 60 days without activity in the repo.
+          # The month in this file gives at least one commit a month when no card changes.
+          date -u +%Y-%m > last-checked.txt
+          git add repo_pin_imgs last-checked.txt
+          if git diff --cached --quiet; then echo "No changes."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Auto-update profile repo pins"
+          git push origin generated

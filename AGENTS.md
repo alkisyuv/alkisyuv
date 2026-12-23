@@ -12,5 +12,9 @@ Operating contract for AI agents working in **gh-profile**.
 
 The GitHub profile README (rendered on the account page). One file of content;
 the repo's name on the remote is fixed by GitHub's profile-README rule and must
-never be renamed. Keep edits to README.md; there is no build and no tooling
-beyond the fleet content gates (`.githooks/`, activated via `core.hooksPath`).
+never be renamed. Keep edits to README.md; there is no build. The only tooling is
+the fleet content gates (`.githooks/`, activated via `core.hooksPath`) and the card
+renderer: `scripts/draw-pins.mjs`, run daily by `.github/workflows/gen-repo-pins.yml`,
+redraws the project cards on the `generated` branch. The README's pins block is its
+list of projects. It has no dependencies on purpose: the third-party action used
+before broke when its author rewrote it.
